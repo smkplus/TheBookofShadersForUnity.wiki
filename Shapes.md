@@ -16,7 +16,7 @@ How does this relate to shaders? Each little square of our grid paper is a threa
 
 Let's start by sketching pseudocode that uses if statements over the spatial field. The principles to do this are remarkably similar to how we think of the grid paper scenario.
 
-```
+```c
 if ( (X GREATER THAN 1) AND (Y GREATER THAN 1) )
     paint white
 else
@@ -25,7 +25,7 @@ else
 
 Now that we have a better idea of how this will work, let’s replace the if statement with step(), and instead of using 10x10 let’s use normalized values between 0.0 and 1.0:
 
-```
+```hlsl
 Shader "TheBookOfShaders/Rectangle"
 {
 	Properties
@@ -93,7 +93,7 @@ The step() function will turn every pixel below 0.1 to black (vec3(0.0)) and the
 ![rect](https://thebookofshaders.com/07/rect-01.jpg)
 
 In the previous code we repeat the structure for each axis (left and bottom). We can save some lines of code by passing two values directly to step() instead of one. That looks like this:
-```
+```hlsl
     // bottom-left
     float2 bl = step(float2(_Left,_Bottom),uv);
     float pct = bl.x * bl.y;
@@ -105,7 +105,7 @@ In the previous code we repeat the structure for each axis (left and bottom). We
 
 So far, we’ve only drawn two borders (bottom-left) of our rectangle. Let's do the other two (top-right). Check out the following code:
 
-```
+```hlsl
 // Author @patriciogv - 2015
 // Converted By SeyedMortezaKamali - 2017
 // http://patriciogonzalezvivo.com

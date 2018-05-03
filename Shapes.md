@@ -235,6 +235,79 @@ You can use [`distance()`](../glossary/?search=distance), [`length()`](../glossa
 
 * Comment and uncomment lines to try the different ways to get the same result.
 
+```hlsl
+Shader "TheBookOfShaders/Circle"
+{
+	Properties
+	{
+		_Position("Position",Vector) = (0.5,0.5,0,0) // center = (0.5,0.5)
+	}
+	SubShader
+	{
+
+		Pass
+		{
+			CGPROGRAM
+			#pragma vertex vert
+			#pragma fragment frag
+			
+			#include "UnityCG.cginc"
+
+			struct appdata
+			{
+				float4 vertex : POSITION;
+				float2 uv : TEXCOORD0;
+			};
+
+			struct v2f
+			{
+				float2 uv : TEXCOORD0;
+				float4 vertex : SV_POSITION;
+			};
+
+			v2f vert (appdata v)
+			{
+				v2f o;
+				o.vertex = UnityObjectToClipPos(v.vertex);
+				o.uv = v.uv;
+				return o;
+			}
+
+			float _Radius;
+			float4 _Position;
+			
+			fixed4 frag (v2f i) : SV_Target
+			{
+			float2 st = i.uv;
+				float pct = 0.0;
+
+				// a. The DISTANCE from the pixel to the center
+				pct = distance(st,_Position.xy);
+
+				// b. The LENGTH of the floattor
+				//    from the pixel to the center
+				// float2 toCenter = _Position-st;
+				// pct = length(toCenter);
+
+				// c. The SQUARE ROOT of the floattor
+				//    from the pixel to the center
+				// float2 tC = _Position-st;
+				// pct = sqrt(tC.x*tC.x+tC.y*tC.y);
+
+				float3 color = float3(1,1,1)*pct;
+
+				return float4( color, 1.0 );
+			}
+			ENDCG
+		}
+	}
+}
+```
+
+![circle by distance](https://user-images.githubusercontent.com/16706911/39593964-9a19fc78-4f20-11e8-9dbe-c6678fcae38f.PNG)
+![circle by length](https://user-images.githubusercontent.com/16706911/39593965-9a490432-4f20-11e8-8d3e-7d75327b2496.PNG)
+
+
 <div class="codeAndCanvas" data="circle-making.frag"></div>
 
 In the previous example we map the distance to the center of the billboard to the color brightness of the pixel. The closer a pixel is to the center, the lower (darker) value it has. Notice that the values don't get too high because from the center ( `float2(0.5, 0.5)` ) the maximum distance barely goes over 0.5. Contemplate this map and think:
@@ -294,6 +367,68 @@ In terms of computational power the [`sqrt()`](../glossary/?search=sqrt) functio
 Distance fields can be used to draw almost everything. Obviously the more complex a shape is, the more complicated its equation will be, but once you have the formula to make distance fields of a particular shape it is very easy to combine and/or apply effects to it, like smooth edges and multiple outlines. Because of this, distance fields are popular in font rendering, like [Mapbox GL Labels](https://www.mapbox.com/blog/text-signed-distance-fields/), [Matt DesLauriers](https://twitter.com/mattdesl) [Material Design Fonts](http://mattdesl.svbtle.com/material-design-on-the-gpu) and [as is describe on Chapter 7 of iPhone 3D Programming, O’Reilly](http://chimera.labs.oreilly.com/books/1234000001814/ch07.html#ch07_id36000921).
 
 Take a look at the following code.
+```hlsl
+Shader "TheBookOfShaders/ZenGarden"
+{
+	SubShader
+	{
+
+		Pass
+		{
+			CGPROGRAM
+			#pragma vertex vert
+			#pragma fragment frag
+			
+			#include "UnityCG.cginc"
+
+			struct appdata
+			{
+				float4 vertex : POSITION;
+				float2 uv : TEXCOORD0;
+			};
+
+			struct v2f
+			{
+				float2 uv : TEXCOORD0;
+				float4 vertex : SV_POSITION;
+			};
+
+			v2f vert (appdata v)
+			{
+				v2f o;
+				o.vertex = UnityObjectToClipPos(v.vertex);
+				o.uv = v.uv;
+				return o;
+			}
+
+			
+			fixed4 frag (v2f i) : SV_Target
+			{
+			float2 st = i.uv;
+			float3 color = float3(0,0,0);
+			float d = 0.0;
+
+			// Remap the space to -1. to 1.
+			st = st *2.-1.;
+
+			// Make the distance field
+			d = length( abs(st)-.3 );
+			// d = length( min(abs(st)-.3,0.) );
+			// d = length( max(abs(st)-.3,0.) );
+
+			// Visualize the distance field
+			return float4(float3(1,1,1)*frac(d*10.0),1.0);
+
+			// Drawing with the distance field
+			// return float4(float3(1,1,1)*step(.3,d),1.0);
+			// return float4(float3(1,1,1)* (step(.3,d) * step(d,.4)),1.0);
+			// return float4(float3(1,1,1)*(smoothstep(.3,.4,d)* smoothstep(.6,.5,d)) ,1.0);
+			}
+			ENDCG
+		}
+	}
+}
+```
 
 <div class="codeAndCanvas" data="rect-df.frag"></div>
 
@@ -333,6 +468,74 @@ Below you will find the same functions in the cartesian graph and in a polar coo
 
 <div class="codeAndCanvas" data="polar.frag"></div>
 
+```hlsl
+Shader "TheBookOfShaders/PolarShape"
+{
+	Properties
+	{
+		_PolygonNumber("PolygonNumber",Range(3,15)) = 3
+		_Position("Position",Vector) = (0.5,0.5,0,0) // center = (0.5,0.5)
+	}
+	SubShader
+	{
+
+		Pass
+		{
+			CGPROGRAM
+			#pragma vertex vert
+			#pragma fragment frag
+			
+			#include "UnityCG.cginc"
+
+			struct appdata
+			{
+				float4 vertex : POSITION;
+				float2 uv : TEXCOORD0;
+			};
+
+			struct v2f
+			{
+				float2 uv : TEXCOORD0;
+				float4 vertex : SV_POSITION;
+			};
+
+			v2f vert (appdata v)
+			{
+				v2f o;
+				o.vertex = UnityObjectToClipPos(v.vertex);
+				o.uv = v.uv;
+				return o;
+			}
+
+			float4 _Position;
+			int _PolygonNumber;
+			
+			fixed4 frag (v2f i) : SV_Target
+			{
+			float2 st = i.uv;
+			float3 color = float3(0,0,0);
+
+			float2 pos = _Position-st;
+
+			float r = length(pos)*2.0;
+			float a = atan2(pos.x,pos.y);
+
+			float f = cos(a*_PolygonNumber);
+			// f = abs(cos(a*_PolygonNumber));
+			// f = abs(cos(a*2.5))*.5+0.3;
+			// f = abs(cos(a*12.)*sin(a*_PolygonNumber))*.8+.1;
+			// f = smoothstep(-.5,1., cos(a*10.))*0.2+0.5;
+
+			color = float3(1,1,1)*smoothstep(f+0.02,f,r);
+
+			return float4( color, 1.0 );
+			}
+			ENDCG
+		}
+	}
+}
+```
+
 Try to:
 
 * Animate these shapes.
@@ -344,6 +547,77 @@ Try to:
 Now that we've learned how to modulate the radius of a circle according to the angle using the [`atan()`](../glossary/?search=atan) to draw different shapes, we can learn how use `atan()` with distance fields and apply all the tricks and effects possible with distance fields.
 
 The trick will use the number of edges of a polygon to construct the distance field using polar coordinates. Check out [the following code](http://thndl.com/square-shaped-shaders.html) from [Andrew Baldwin](https://twitter.com/baldand).
+
+```hlsl
+Shader "TheBookOfShaders/Polygon"
+{
+	Properties{
+		_PolygonNumber("PolygonNumber",Range(3,15)) = 3
+	}
+	SubShader
+	{
+
+		Pass
+		{
+			CGPROGRAM
+			#pragma vertex vert
+			#pragma fragment frag
+			
+			#include "UnityCG.cginc"
+
+			#define PI 3.14159265359
+			#define TWO_PI 6.28318530718
+
+			struct appdata
+			{
+				float4 vertex : POSITION;
+				float2 uv : TEXCOORD0;
+			};
+
+			struct v2f
+			{
+				float2 uv : TEXCOORD0;
+				float4 vertex : SV_POSITION;
+			};
+
+			v2f vert (appdata v)
+			{
+				v2f o;
+				o.vertex = UnityObjectToClipPos(v.vertex);
+				o.uv = v.uv;
+				return o;
+			}
+
+			// Number of sides of your shape
+			int _PolygonNumber = 3;
+			
+			fixed4 frag (v2f i) : SV_Target
+			{
+			float2 st = i.uv;
+			float3 color = float3(0,0,0);
+			float d = 0.0;
+
+			// Remap the space to -1. to 1.
+			st = st *2.-1.;
+
+
+			// Angle and radius from the current pixel
+			float a = atan2(st.y,st.x)+PI;
+			float r = TWO_PI/float(_PolygonNumber);
+
+			// Shaping function that modulate the distance
+			d = cos(floor(.5+a/r)*r-a)*length(st);
+
+			color = float3(1,1,1)*smoothstep(.41,.4,d);
+			//color = float3(1,1,1)*d;
+
+			return float4(color,1.0);
+			}
+			ENDCG
+		}
+	}
+}
+```
 
 <div class="codeAndCanvas" data="shapes.frag"></div>
 
